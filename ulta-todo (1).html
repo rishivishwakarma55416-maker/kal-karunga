@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulta To-Do</title>
+<meta name="claude:search" content="Ulta To-Do is a Hinglish to-do list where postponed tasks grow old. Each task ages from baby to grandparent as days pass or as it is put off, and teases the person until it is done.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap');
+:root{color-scheme:light;--bg:#ffe27a;--card:#fffdf2;--ink:#2a1a52;--btn:#5a32c8;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1438;--card:#2d2252;--ink:#fff3c4;--btn:#ffd23f;--on:#1d1438}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1438;--card:#2d2252;--ink:#fff3c4;--btn:#ffd23f;--on:#1d1438}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Baloo 2',sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1{font-size:2.5rem;font-weight:800;margin:0}
+.row{display:flex;gap:.5rem;margin:1rem 0}
+input{flex:1;min-width:0;font:inherit;padding:.6rem;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink)}
+button{font:800 1rem 'Baloo 2',sans-serif;border:2px solid var(--btn);border-radius:8px;background:var(--btn);color:var(--on);padding:.4rem .8rem;cursor:pointer}
+button.alt{background:none;color:var(--ink);border-color:var(--ink)}
+.task{display:flex;gap:.75rem;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:.8rem;margin-bottom:.75rem;overflow-wrap:anywhere}
+.face{font-size:2.8rem;line-height:1}
+.task div:last-child{flex:1;min-width:0}
+.task p{margin:.2rem 0 .6rem}
+.task button{margin-right:.4rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Ulta To-Do</h1>
+<div>Kaam taalo, aur usse boodha hote dekho.</div>
+<div class="row">
+<input id="in" placeholder="Kaunsa kaam?" aria-label="Kaunsa kaam?">
+<button id="add">Kaam jodo</button>
+</div>
+<div id="msg" aria-live="polite"></div>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem('ulta'))||[]}catch(e){}
+const stages=[
+ ['👶','Abhi paida hua hoon. Kar do na!'],
+ ['🧒','Main bada ho raha hoon, aur aap wahi ke wahi.'],
+ ['🧑','Jawani nikal rahi hai meri, boss.'],
+ ['🧔','Daadhi aa gayi. Aapka "kal" kab aayega?'],
+ ['👴','Ghutne dukhte hain. Pote bhi puchhte hain, hua kya?']];
+const store=()=>{try{localStorage.setItem('ulta',JSON.stringify(tasks))}catch(e){}};
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+  $('list').replaceChildren();
+  if(!tasks.length)$('list').append(el('p','Koi kaam nahi. Shaq ho raha hai...'));
+  tasks.forEach((t,i)=>{
+    const days=Math.floor((Date.now()-t.made)/864e5);
+    const [face,line]=stages[Math.min(days+t.skips,4)];
+    const card=el('div','','task'),body=el('div','');
+    const done=el('button','Ho gaya'),later=el('button','Kal karunga','alt');
+    done.onclick=()=>{tasks.splice(i,1);store();render();$('msg').textContent='Shabash! Ek kaam ko mukti mil gayi.'};
+    later.onclick=()=>{t.skips++;store();render();$('msg').textContent=''};
+    body.append(el('strong',t.name),el('p',line),done,later);
+    card.append(el('div',face,'face'),body);$('list').append(card);
+  });
+}
+function add(){
+  const name=$('in').value.trim();
+  if(!name)return;
+  tasks.unshift({name,made:Date.now(),skips:0});
+  $('in').value='';$('msg').textContent='';store();render();
+}
+$('add').onclick=add;
+$('in').onkeydown=e=>{if(e.key==='Enter')add()};
+render();
+</script>
+</body>
+</html>
